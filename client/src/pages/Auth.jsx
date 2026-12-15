@@ -18,7 +18,7 @@ import {
 } from "@/components/ui/tabs"
 
 import { useEffect, useState } from "react"
-import { useLoginUserMutation, useSignupUserMutation } from "@/api/authApi"
+import { useDemoLoginMutation, useLoginUserMutation, useSignupUserMutation } from "@/api/authApi"
 import { Loader2 } from "lucide-react"
 import { toast } from "sonner"
 import { useNavigate } from "react-router-dom"
@@ -51,6 +51,8 @@ export function Auth() {
     { data: loginData, error: loginError, isLoading: loginIsLoading, isSuccess: loginIsSuccess }
   ] = useLoginUserMutation();
 
+  const [demoLogin, { isLoading: demoIsLoading }] = useDemoLoginMutation();
+
   // HANDLE INPUT CHANGE
   const handleChange = (e, type) => {
     const { name, value } = e.target;
@@ -81,6 +83,17 @@ export function Auth() {
       navigate('/')
     } catch (error) {
       console.log(error);
+    }
+  };
+
+  // HANDLE DEMO LOGIN
+  const handleDemoLogin = async () => {
+    try {
+      const data = await demoLogin().unwrap();
+      toast.success(data.message);
+      navigate('/')
+    } catch (error) {
+      toast.error(error?.data?.message || "Demo login failed. Please try again.");
     }
   };
 
@@ -242,13 +255,31 @@ export function Auth() {
                   </p>
                 )}
 
-                <Button className="w-full" type="submit" disabled={loginIsLoading}>
+                <Button className="w-full" type="submit" disabled={loginIsLoading || demoIsLoading}>
                   {
                     loginIsLoading? (
                       <div>
                         <Loader2 className="mr-2 h-4 w-4 animate-spin"/>
                       </div>
                     ): "Login"
+                  }
+                </Button>
+
+                {/* DEMO LOGIN */}
+                <Button
+                  className="w-full"
+                  type="button"
+                  variant="outline"
+                  onClick={handleDemoLogin}
+                  disabled={loginIsLoading || demoIsLoading}
+                >
+                  {
+                    demoIsLoading? (
+                      <>
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin"/>
+                        Logging in...
+                      </>
+                    ): "Try Demo Account"
                   }
                 </Button>
 

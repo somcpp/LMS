@@ -1,5 +1,6 @@
 import { User } from "../models/user.model.js";
 import bcrypt from "bcryptjs";
+import crypto from "crypto";
 import { generateToken } from "../utils/generateToken.js";
 
 export const createUser = async (req, res) => {
@@ -96,6 +97,38 @@ export const loginUser = async (req, res) => {
     return res.status(400).json({
       success: false,
       message: "Failed to login" + error.message,
+    });
+  }
+};
+
+// Logs into a shared student account, creating it on first use.
+// The password is random and never exposed, so this route is the only way in.
+export const demoLogin = async (req, res) => {
+  try {
+    const password = await bcrypt.hash(crypto.randomUUID(), 10);
+    const user = await User.findOneAndUpdate(
+      { email: "demo.student@lms.demo" },
+      { $setOnInsert: { name: "Demo Student", password, role: "student" } },
+      { new: true, upsert: true }
+    ).select("-password");
+
+    return res.status(200)
+              .cookie("token", generateToken(user._id), {
+                httpOnly: true,
+                sameSite: "none",
+                secure: true,
+                maxAge: 24*60*60*1000
+              })
+              .json({
+                success: true,
+                message: "Logged in with the demo account",
+                user
+              })
+  } catch (error) {
+    console.log(error);
+    return res.status(500).json({
+      success: false,
+      message: "Demo login failed",
     });
   }
 };

@@ -41,6 +41,20 @@ export const authApi = createApi({
           }
         }
     }),
+    demoLogin: builder.mutation({
+        query: () => ({
+          url: "demo-login",
+          method: "POST"
+        }),
+        async onQueryStarted(arg, {queryFulfilled,dispatch}) {
+          try {
+            const {data} = await queryFulfilled;
+            dispatch(userLoggedIn({user:data.user}))
+          } catch (error) {
+            console.log(error);
+          }
+        }
+    }),
     logoutUser: builder.mutation({
       query: () => ({
         url: "logout",
@@ -60,5 +74,6 @@ export const authApi = createApi({
 export const {
   useSignupUserMutation,
   useLoginUserMutation,
+  useDemoLoginMutation,
   useLogoutUserMutation
 } = authApi;
